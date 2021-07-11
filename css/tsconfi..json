@@ -1,0 +1,17 @@
+{
+	"compilerOptions": {
+		"target": "esnext",
+		"watch": true,
+		"moduleResolution": "node",
+		"lib": [
+			"dom",
+			"es2020"
+		],
+		"compilerOptions": {
+			"watch": true
+		},
+		"outDir": "lib",
+		"rootDir": "src",
+		"strict": true
+	}
+}

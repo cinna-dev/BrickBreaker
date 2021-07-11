@@ -1,0 +1,13 @@
+{
+	// "prettier.requireConfig": true,
+	// "editor.formatOnSave": true,
+	"editor.codeActionsOnSave": {
+		"source.fixAll.eslint": true
+	},
+	"eslint.validate": [
+    "typescript",
+	],
+	"eslint.alwaysShowStatus": true,
+	"editor.formatOnSave": true,
+	"editor.defaultFormatter": "dbaeumer.vscode-eslint",
+}
