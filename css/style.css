@@ -17,7 +17,7 @@ canvas {
 #pausedGame{
     font-family: Arial;
     font-weight: 700;
-    font-size: 4rem;
+    font-size: 2rem;
     color: rgba(255, 255, 255, 0.5);
     text-shadow:0px 0px 12px black;
 }
