@@ -14,6 +14,9 @@ class Game {
         // Key Boolean
         this.rightKey = false
         this.leftKey = false
+        // Key Boolean 2nd Player
+        this.rightKey2 = false
+        this.leftKey2 = false
         //Bricks Grid
         this.brickRows = 5
         this.brickCol = 9
@@ -21,7 +24,7 @@ class Game {
         //Brick Dimensions
         this.brickW = ((this.canvas.width / this.brickCol) / 100) * 75
         this.brickOffset = (this.canvas.width - (this.brickW * this.brickCol)) / (this.brickCol + 1)
-        this.brickH = 30
+        this.brickH = 40
         this.brickOffsetLeft = this.brickOffset
         this.brickPadding = this.brickOffset
         this.brickOffsetTop = 80
@@ -34,22 +37,31 @@ class Game {
         this.catcherX2 = this.catcherX + this.catcherW
         this.catcherY2 = this.canvas.height
         this.catcher;
+        //2nd catcher 
+        this.catcherSecondH = 15
+        this.catcherSecondW = 30
+        this.catcherSecondX = (this.canvas.width - this.catcherSecondW) / 2
+        this.catcherSecondY = 0
+        this.catcherSecondX2 = this.catcherSecondX + this.catcherSecondW
+        this.catcherSecondY2 = 0
         //Accoun Data
         this.accountName;
         this.firstName;
         this.lastName;
         this.email;
         this.passWord;
-        this.highScore;
+        this.highScore = 0;
         this.id;
-        this.logedIn = false;
+        this.login = false;
         //misc
-        this.gradientsize = 1100;
+        this.score = 0;
+        this.gradientsize = this.canvas.width*5;
         this.playerLifes = 6;
         this.pausedGame = false;
         this.shadows = false;
         this.shadowsCatcher = false;
-        this.shading = false;
+        this.shading = true;
+        this.Fog = false;
         this.intervalId;
 
 
@@ -82,7 +94,7 @@ class Game {
         this.brickOffsetLeft = this.brickOffset
         this.brickPadding = this.brickOffset
         this.catcherW = this.brickW * 2
-
+        this.catcherSecondW = this.brickW * 2
 
     }
     randomNumGen(minNum, MaxNum) {
@@ -117,18 +129,33 @@ class Game {
         //This method doesn't draw anything to the canvas directly. You can render the path using the stroke() or fill() methods.
 
     }
+
     drawBackground() {
         this.ctx.beginPath()
         let gradient = this.ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, this.gradientsize);
 
         gradient.addColorStop(0, '#ffff55');
         gradient.addColorStop(.5, '#00cccc');
-        gradient.addColorStop(1, '#006677');
+        gradient.addColorStop(1, '#005566');
 
         this.ctx.fillStyle = gradient;
         this.ctx.fillRect(0, 0, this.ctx.canvas.width, this.ctx.canvas.height);
         this.ctx.closePath()
     }
+
+    drawFog() {
+        this.ctx.beginPath()
+        let gradient = this.ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, this.gradientsize);
+
+        gradient.addColorStop(0, '#ffff5566');
+        gradient.addColorStop(.5, '#00cccc11');
+        gradient.addColorStop(1, '#00667711');
+
+        this.ctx.fillStyle = gradient;
+        this.ctx.fillRect(0, 0, this.ctx.canvas.width, this.ctx.canvas.height);
+        this.ctx.closePath()
+    }
+
     drawcatcher() {
         this.ctx.beginPath();
         this.ctx.rect(this.catcherX, this.canvas.height - this.catcherH, this.catcherW, this.catcherH);
@@ -141,6 +168,14 @@ class Game {
             x2: this.catcherX + this.catcherW,
             y2: this.canvas.height
         }
+    }
+
+    drawcatcherSecond() {
+        this.ctx.beginPath();
+        this.ctx.rect(this.catcherSecondX, 0, this.catcherSecondW, this.catcherSecondH);
+        this.ctx.fillStyle = "#00CC00"
+        this.ctx.fill();
+        this.ctx.closePath();
     }
 
     drawBricks(outOfCanvas) {
@@ -163,88 +198,177 @@ class Game {
             this.ctx.fillStyle = brick.lifes == 1 ? "green" : brick.lifes == 2 ? "blue" : brick.lifes == 3 ? "yellow" : 'red';
             this.ctx.fill();
             this.ctx.lineWidth = "1";
-            this.ctx.strokeStyle = brick.lifes == 1 ? "lightgreen" : brick.lifes == 2 ? "lightblue" : brick.lifes == 3 ? "lightyellow" : 'lightred';
-            this.ctx.stroke()
+            //this.ctx.strokeStyle = brick.lifes == 1 ? "lightgreen" : brick.lifes == 2 ? "lightblue" : brick.lifes == 3 ? "lightyellow" : 'lightred';
+            this.ctx.strokeStyle = 'rgba(255, 255, 255 ,0.5)';
+           // this.ctx.stroke()
             this.ctx.closePath();
 
 
             if (this.shading) {
+                let alpha;
+                let offset = 10
+                let dist = 500 //1000
                 //dynamic shading model
-                //vector
+                let gradient = this.ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, 400)
+                let gradient2 = this.ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, this.canvas.width+this.canvas.height)
+                gradient2.addColorStop(0, 'rgba(0, 0, 0, 0)');
+                gradient2.addColorStop(1, `rgba(0, 0, 0, 1)`);
                 this.ctx.beginPath()
-                centerPointX = brick.x + (this.brickW / 2);
-                centerPointY = brick.y + (this.brickH / 2);
-                console.log(brick.x, brick.y)
-                console.log(centerPointX, brick.y)
-                xVec = (this.x - centerPointX)
-                yVec = (this.y - centerPointY)
-                console.log(xVec, yVec)
-                obj = outOfCanvas(centerPointX, xVec, centerPointY, yVec)
-                xVec = obj.endx //* multiplier
-                yVec = obj.endy //* multiplier
-                //xVec = xVec*multiplier
-                //yVec = yVec*multiplier
-                //Gradient
+                //top Poly
+                
+                if (this.x - brick.x < 0) {
+                    /*  alpha = this.normalizeNumber(Math.abs(this.x - brick.x) ,brick.x,0)
+                     console.log(alpha)
+                     alpha =(Math.abs(alpha.toPrecision(2))) */
+                    alpha = 1 - (Math.abs(this.x - brick.x) / dist)
+                    alpha = Math.min(alpha, 1)
+                    gradient.addColorStop(0, `rgba(255, 255, 128, ${alpha})`);
+                    gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');
 
-
-
-                console.log(xVec, yVec)
-
-
-                //VecComb = Math.abs((xVec+yVec))
-                //console.log(VecComb)
-                gradientLenght = Math.sqrt(Math.pow(Math.abs(xVec), 2) + Math.pow(Math.abs(yVec), 2))
-                console.log(gradientLenght, xVec, yVec)
-                console.log(centerPointX, centerPointY)
-                gradient = this.ctx.createRadialGradient(xVec, yVec, gradientLenght, xVec, yVec, gradientLenght * 10);
-
-                //console.log(this.ctx.createRadialGradient(xVec, yVec, 1000, xVec, yVec, 1000))
-                brickColor = brick.lifes == 1 ? "#88ff88" : brick.lifes == 2 ? "#8888ff" : brick.lifes == 3 ? "#ffff88" : '#ff8888';
-                gradient.addColorStop(0, brickColor);
-                gradient.addColorStop(1, '#cccc00');
-
-                this.ctx.fillStyle = gradient;
-                //this.ctx.fillStyle = '#999999';
-
-
-                this.ctx.fillRect(brick.x, brick.y, this.brickW, this.brickH);
-
-                this.ctx.arc(xVec, xVec, this.ballR, 0, Math.PI * 2);
-                this.ctx.fillStyle = "#0000";
+                    // this.ctx.fillStyle = `rgba(220, 220, 0, ${alpha})`
+                    this.ctx.fillStyle = gradient
+                } else {
+                    //alpha = 0
+                    alpha = (Math.abs(this.x - brick.x) / dist)
+                    alpha = Math.min(alpha, 1)
+                    gradient2.addColorStop(1, `rgba(0, 0, 0, ${alpha/2})`);
+                    this.ctx.fillStyle = gradient2
+                }
+                //this.ctx.strokeStyle = '#cccc00'+alpha.toFixed(1)*10
+                this.ctx.moveTo(brick.x, brick.y);
+                this.ctx.lineTo((brick.x + offset), (brick.y + offset));
+                this.ctx.lineTo((brick.x + offset), (brick.y2 - offset));
+                this.ctx.lineTo(brick.x, (brick.y2));
+                //this.ctx.stroke()
                 this.ctx.fill()
-
-
-
                 this.ctx.closePath();
 
+                //bottom Poly//
+                this.ctx.beginPath()
+                if (this.y - brick.y2 > 0) {
+                    /*   alpha = this.normalizeNumber(this.y - brick.y2 ,this.canvas.height,brick.y2)*10
+                      alpha =(Math.abs(alpha.toPrecision(2))) */
+                    alpha = 1 - (Math.abs(this.y - brick.y) / dist)
+                    alpha = Math.min(alpha, 1)
+                    gradient.addColorStop(0, `rgba(255, 255, 128, ${alpha})`);
+                    this.ctx.fillStyle = gradient
+                } else {
+                    //alpha = 0
+                    alpha = (Math.abs(this.y - brick.y) / dist)
+                    alpha = Math.min(alpha, 1)
+                    gradient2.addColorStop(1, `rgba(0, 0, 0, ${alpha/2})`);
+                    this.ctx.fillStyle = gradient2
+                }
+
+                //this.ctx.fillStyle = `rgba(220, 220, 0, ${alpha})`
+                //this.ctx.strokeStyle = '#cccc00'+alpha.toFixed(1)*10
+                this.ctx.moveTo(brick.x, brick.y2);
+                this.ctx.lineTo((brick.x + offset), (brick.y2 - offset));
+                this.ctx.lineTo((brick.x2 - offset), (brick.y2 - offset));
+                this.ctx.lineTo((brick.x2), (brick.y2));
+                //this.ctx.stroke()
+                this.ctx.fill()
+                this.ctx.closePath();
+
+                this.ctx.beginPath()
+                //right Poly
+                if (this.x - brick.x2 > 0) {
+                    /*   alpha = this.normalizeNumber(this.x - brick.x2 ,this.canvas.width,brick.x2)*10
+                      alpha =1-(Math.abs(alpha.toPrecision(2))) */
+                    alpha = 1 - (Math.abs(this.x - brick.x2) / dist)
+                    alpha = Math.min(alpha, 1)
+                    gradient.addColorStop(0, `rgba(255, 255, 128, ${alpha})`);
+                    this.ctx.fillStyle = gradient
+                } else {
+                    //alpha = 0
+                    alpha = (Math.abs(this.x - brick.x2) / dist)
+                    alpha = Math.min(alpha, 1)
+                    gradient2.addColorStop(1, `rgba(0, 0, 0, ${alpha/2})`);
+                    this.ctx.fillStyle = gradient2
+                }
+
+                //this.ctx.fillStyle = `rgba(220, 220, 0, ${alpha})`
+                //this.ctx.strokeStyle = '#cccc00'+alpha.toFixed(1)*10
+                this.ctx.moveTo(brick.x2, brick.y2);
+                this.ctx.lineTo((brick.x2 - offset), (brick.y2 - offset));
+                this.ctx.lineTo((brick.x2 - offset), (brick.y + offset));
+                this.ctx.lineTo((brick.x2), (brick.y));
+                //this.ctx.stroke()
+                this.ctx.fill()
+                this.ctx.closePath();
+
+                this.ctx.beginPath();
+
+                //top Poly
+                if (this.y - brick.y < 0) {
+                    /*   alpha = this.normalizeNumber(this.y- brick.y ,brick.y,0)*10
+                      alpha =(Math.abs(alpha.toPrecision(2))) */
+                    alpha = 1 - (Math.abs(this.y - brick.y2) / 1000)
+                    alpha = Math.min(alpha, 1)
+                    gradient.addColorStop(0, `rgba(255, 255, 128, ${alpha})`);
+                this.ctx.fillStyle = gradient
+                } else {
+                    //alpha = 0
+                    alpha = (Math.abs(this.x - brick.y2) / dist)
+                    alpha = Math.min(alpha, 1)
+                    gradient2.addColorStop(1, `rgba(0, 0, 0, ${alpha/2})`);
+                    this.ctx.fillStyle = gradient2
+                }
+                
+                //this.ctx.fillStyle = `rgba(220, 220, 0, ${alpha})`
+                //this.ctx.strokeStyle = '#cccc00'+alpha.toFixed(1)*10
+                this.ctx.moveTo(brick.x2, brick.y);
+                this.ctx.lineTo((brick.x2 - offset), (brick.y + offset));
+                this.ctx.lineTo((brick.x + offset), (brick.y + offset));
+                this.ctx.lineTo((brick.x), (brick.y));
+                //this.ctx.stroke()
+                this.ctx.fill()
+                this.ctx.closePath();
             }
         });
         // console.log(bricks)
 
     }
 
+    normalizeNumber(val, max, min) {
+        return (val - min) / (max - min);
+    }
+
+
+
     collisionDetection() {
         this.bricks.forEach(brick => {
             //if brick does not exist, don't detect collision
             if (!brick.status) return;
             //True if x is bigger than the left side position and  smaller than the right side position /
-            let collisionBrickW = this.x > brick.x && this.x < brick.x + this.brickW,
+            let collisionBrickW = this.x >= brick.x && this.x <= brick.x + this.brickW,
                 //True if y is bigger than the Bottom side position and smaller than the Top  side position 
 
-                collisionBrickH = this.y > brick.y && this.y < brick.y + this.brickH;
+                collisionBrickH = this.y >= brick.y && this.y <= brick.y + this.brickH;
             // If true , Ball is inside the Brick
             if (collisionBrickW && collisionBrickH) {
                 // by collision invert Ball Movement
                 this.movementY = -this.movementY;
                 //reduce lifes
                 brick.lifes--;
+                //add to score
+                this.score += brick.lifes == 3 ? 250 : brick.lifes == 2 ? 150 : brick.lifes == 1 ? 100 : 50
                 // and delete the brick if lifes is at 0
                 brick.status = brick.lifes == 0 ? 0 : 1;
                 // reduce brick count
                 if (brick.status == 0) this.brickCount--;
-
             }
         })
+    }
+
+    drawScore() {
+        this.ctx.fillStyle = "white";
+        this.ctx.font = "bold 16px Arial"
+        this.ctx.fillText(`Score : ${this.score}`, 100, 20);
+        if (this.score > this.highScore) {
+            this.highScore = this.score
+            this.updateNavScore()
+        }
     }
 
     drawLifes() {
@@ -407,10 +531,6 @@ class Game {
         }
     }
 
-
-
-
-
     drawShadows(outOfCanvas) {
         let xVec1;
         let yVec1;
@@ -418,9 +538,12 @@ class Game {
         let yVec2;
         let obj;
         let gradient = this.ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, this.gradientsize);
+        /*  gradient.addColorStop(0, '#888822');
+         gradient.addColorStop(.5, '#009999');
+         gradient.addColorStop(1, '#006677'); */
         gradient.addColorStop(0, '#888822');
-        gradient.addColorStop(.5, '#009999');
-        gradient.addColorStop(1, '#006677');
+        gradient.addColorStop(.5, '#008888');
+        gradient.addColorStop(1, '#005566');
         if (this.shadowsCatcher) {
 
             this.ctx.strokeStyle = gradient
@@ -564,7 +687,17 @@ class Game {
             })
         }
     }
-    
+
+    logOut() {
+        this.accountName;
+        this.firstName;
+        this.lastName;
+        this.email;
+        this.passWord;
+        this.highScore = 0;
+        this.login = false;
+    }
+
     drawTryAgainScreen() {
         document.getElementById('container').innerHTML = `
         <div class="card col-sm-6  col-md-4 col-lg-3 pt-3  mx-auto my-auto  bg-dark text-light rounded border border-secondary shadow-lg ">
@@ -607,9 +740,9 @@ class Game {
         </div>`;
     }
 
-
-
-
+    clearGame() {
+        clearInterval(this.intervalId)
+    }
 
     draw = () => {
         const that = this
@@ -635,11 +768,15 @@ class Game {
         if (this.shadows) {
             this.drawBackground()
         }
-        this.drawShadows(this.outOfCanvas)
+        this.drawShadows(this.outOfCanvas);
         this.drawBricks(this.outOfCanvas);
         this.drawBall();
         this.drawcatcher();
-        this.drawLifes()
+        if (this.fog) {
+            this.drawFog();
+        }
+        this.drawLifes();
+        this.drawScore();
         this.collisionDetection();
 
         //////////////////
@@ -740,13 +877,28 @@ class Game {
 
             that.rightKey = rightPressed(e);
             that.leftKey = leftPressed(e);
-            /* that.pausedGame = */ // pausePressed(e)
+            // that.pausedGame =  // pausePressed(e)
         }
+
+        // Depricated
+        /* function keyDown(e) {
+            let maxX = that.canvas.width - that.catcherW,
+                minX = 0,
+                catcherDelta;
+            if (e.keyCode == RIGHT_ARROW) {
+                catcherDelta = 1
+
+            } else if (e.keyCode == LEFT_ARROW) {
+                catcherDelta = -1
+            }
+            that.catcherX = that.catcherX + catcherDelta;
+            that.catcherX = Math.min(that.catcherX, maxX);
+            that.catcherX = Math.max(that.catcherX, minX);
+        } */
 
         function keyUp(e) {
             that.rightKey = rightPressed(e) ? false : that.rightKey;
             that.leftKey = leftPressed(e) ? false : that.leftKey;
-
         }
 
         document.addEventListener("keydown", keyDown, false);
@@ -766,28 +918,232 @@ class Game {
 
 
     }
-   
-    drawGame(fps) {
-        console.log(this.pausedGame)
 
-        //16.67 ms = 60 fps
-        this.intervalId = setInterval(this.draw, fps)
+    /////////////////////////////////////////////////////////////////////////
+    /////////////////////////////////////////////////////////////////////////
+
+    draw2 = () => {
+        const that = this
+        if (this.pausedGame === true) {
+            return;
+        }
+        if (GameOver()) {
+            console.log('gameover')
+            clearInterval(this.intervalId)
+            this.drawTryAgainScreen()
+            return;
+        }
+        if (GameWon()) {
+            clearInterval(this.intervalId)
+            this.drawYouWonScreen()
+            return;
+        }
+        // console.log(that)
+        //console.log(that.ctx)
+
+
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+        if (this.shadows) {
+            this.drawBackground()
+        }
+        this.drawShadows(this.outOfCanvas)
+        this.drawBricks(this.outOfCanvas);
+        this.drawBall();
+        this.drawcatcher();
+        this.drawcatcherSecond()
+        this.drawLifes()
+        this.drawScore()
+        this.collisionDetection();
+
+        //////////////////
+        /// Game Logic ///
+        //////////////////
+
+        if (hitCanvasWall())
+            that.movementX = -that.movementX;
+
+        if (hitCanvasTop() || hitCatcher())
+            //invert y movement 
+            that.movementY = -that.movementY;
+
+        if (loss()) {
+            that.reduceLife()
+            //setMovement()
+            //Reload Page
+            //document.location.reload()
+        };
+        /* if (this.playerLifes === 0) {
+            this.playerLifes = 6;
+            document.location.reload();
+        } */
+
+
+        const RIGHT_ARROW = 39,
+            LEFT_ARROW = 37;
+        // all functions in setInterval are executed
+
+        function GameOver() {
+            return that.playerLifes == 0
+        }
+
+        function GameWon() {
+            return that.brickCount == 0
+        }
+
+        function hitCatcher() {
+            return hitCanvasBottom() && ballOverCatcher();
+        }
+        // checks if the ball and Catcher are in the same x space
+        function ballOverCatcher() {
+            return that.x > that.catcherX && that.x < that.catcherX + that.catcherW;
+        }
+
+        function hitCanvasBottom() {
+            return that.y + that.movementY > that.canvas.height - that.ballR;
+        }
+        // game over if ball hits the canvas bottom but the Catcher in not in the same x space
+        function loss() {
+            return hitCanvasBottom() && !ballOverCatcher()
+        }
+
+        function hitCanvasWall() {
+            return that.x + that.movementX > that.canvas.width - that.ballR || that.x + that.movementX < that.ballR;
+        }
+
+        function hitCanvasTop() {
+            return that.y + that.movementY < that.ballR;
+        }
+
+        function xOutOfBounds() {
+            return that.x + that.movementX > that.canvas.width - that.ballR || that.x + that.movementX < that.ballR;
+        }
+
+        function rightPressed(e) {
+            return e.keyCode == RIGHT_ARROW;
+        }
+
+        function leftPressed(e) {
+            return e.keyCode == LEFT_ARROW;
+        }
+
+        function rightPressed2(e) {
+
+            return e.keyCode == 68;
+        }
+
+        function leftPressed2(e) {
+            return e.keyCode == 65;
+        }
+
+        function pausePressed(e) {
+            // console.log(that.pausedGame)
+            //console.log(e.keyCode == 80, that.pausedGame)
+            /* if (e.keyCode == 80) {
+                if (that.pausedGame == false) {
+                    that.pausedGame = true
+                } else {
+                    that.pausedGame = false
+                }
+            }
+             */
+            //console.log('p')
+            // console.log(that.pausedGame)
+            // return e.keyCode == 80 && that.pausedGame == false ? true : false
+        }
+
+        function setMovement() {
+            let x = Math.floor(Math.random() * 10) + (-4)
+            that.movementX = x
+            that.movementY = Math.abs(x) - 6
+            console.log(that.movementX, that.movementY)
+        }
+
+        function keyDown(e) {
+            //console.log(e.keyCode)
+            that.rightKey = rightPressed(e);
+            that.leftKey = leftPressed(e);
+            that.rightKey2 = rightPressed2(e)
+            that.leftKey2 = leftPressed2(e)
+            /* that.pausedGame = */ // pausePressed(e)
+        }
+
+        /*  function keyUp(e) {
+             //console.log(e.keyCode)
+             that.rightKey = rightPressed(e) ? false : that.rightKey;
+             that.leftKey = leftPressed(e) ? false : that.leftKey;
+             that.rightKey2 = rightPressed2(e) ? false : that.rightKey2;
+             that.leftKey2 = leftPressed2(e) ? false : that.leftKey2;
+         } */
+
+        function keyUp(e) {
+            //console.log(e.keyCode)
+            that.rightKey = rightPressed(e)
+            that.leftKey = leftPressed(e)
+            that.rightKey2 = rightPressed2(e)
+            that.leftKey2 = leftPressed2(e)
+        }
+
+        document.addEventListener("keydown", keyDown, false);
+        document.addEventListener("keyup", keyUp, false);
+
+        let maxX = that.canvas.width - that.catcherW,
+            minX = 0,
+            catcherDelta = that.rightKey ? 7 : that.leftKey ? -7 : 0;
+
+        that.catcherX = that.catcherX + catcherDelta;
+        that.catcherX = Math.min(that.catcherX, maxX);
+        that.catcherX = Math.max(that.catcherX, minX);
+        //////////////////////////////////////
+        let maxX2 = that.canvas.width - that.catcherSecondW,
+            minX2 = 0,
+            catcherDelta2 = that.rightKey2 ? 7 : that.leftKey2 ? -7 : 0;
+
+        that.catcherSecondX = that.catcherSecondX + catcherDelta2;
+        that.catcherSecondX = Math.min(that.catcherSecondX, maxX2);
+        that.catcherSecondX = Math.max(that.catcherSecondX, minX2);
+
+
+        //Append movement
+        that.x += that.movementX;
+        that.y += that.movementY;
+        console.log(that.rightKey,
+            that.leftKey,
+            that.rightKey2,
+            that.leftKey2)
+
+        that.rightKey = false;
+        that.leftKey = false;
+        that.rightKey2 = false;
+        that.leftKey2 = false;
 
     }
-    logIn(boolean, account) {
+
+    drawGame(fps) {
+        console.log(this.pausedGame)
+        //16.67 ms = 60 fps
+        this.intervalId = setInterval(this.draw, fps)
+    }
+
+    drawGameMulti(fps) {
+        console.log(this.pausedGame)
+        //16.67 ms = 60 fps
+        this.intervalId = setInterval(this.draw2, fps)
+    }
+    logIn(account) {
+        console.log(account)
         if (account) {
-            this.logedIn = boolean;
+            this.login = account.login;
             this.accountName = account.accountName
             this.firstName = account.firstName
             this.lastName = account.lastName
             this.email = account.email
             this.highScore = account.highScore
             this.passWord = account.passWord
-            this.id;
+            this.id = account.id
         }
 
         const nav = document.getElementById('profile')
-        nav.innerHTML = `<li class="nav-item ml-auto"><a class="nav-link">HighScore : ${this.highScore}</a></li>
+        nav.innerHTML = `<li id="navScore" class="nav-item ml-auto"><a class="nav-link">HighScore : ${this.highScore}</a></li>
         <li class="nav-item dropdown ml-auto">
             <a class="nav-link dropdown-toggle text-light" id="navbarDropdownMenuLink-4" data-toggle="dropdown"
                 aria-haspopup="true" aria-expanded="false">
@@ -797,8 +1153,8 @@ class Game {
                 <div class="card mx-2">
                     <div class="card-head">
                     </div>
-                    <div class="card-body">
-                        <button onclick=logoutHandler() class="btn btn-block btn-primary">LogOut</button>
+                    <div class="card-body bg-dark">
+                        <button onclick=logoutHandler(event) class="btn btn-block btn-primary">LogOut</button>
                     </div>
                 </div>
             </div>
@@ -806,14 +1162,16 @@ class Game {
 
     }
 
+    updateNavScore() {
+        document.getElementById('navScore').innerHTML = `<a class="nav-link">HighScore : ${this.highScore}</a>`
+    }
+
     createNavbar(x) {
         let nav;
         if (x == 'main') {
             nav = document.getElementById('nav')
             nav.innerHTML = ` <a class="navbar-brand" href="#">BreakOut.io</a>
-            
             <ul id="profile" class="navbar-nav ml-auto">
-               
             </ul>`
 
         } else if (x == 'game') {
@@ -831,11 +1189,12 @@ class Game {
                         <a id="sb" value=${this.shadows ? "on" : "off" } class="dropdown-item text-light" href="#">shadows Bricks : <span class=${this.shading ? "text-success" : "text-danger" }>${this.shadows ? "on" : "off" } </span> </a>
                         <a id="sc" value=${this.shadowsCatcher ? "on" : "off" }  class="dropdown-item text-light" href="#">shadows Catcher: <span class=${this.shading ? "text-success" : "text-danger" }>${this.shadowsCatcher ? "on" : "off" }</span> </a>
                         <a id="sh" value=${this.shading ? "on" : "off" } class="dropdown-item text-light" href="#">Shading : <span class=${this.shading ? "text-success" : "text-danger" }>${this.shading ? "on" : "off" }</span> </a>
+                        <a id="fg" value=${this.fog ? "on" : "off" } class="dropdown-item text-light" href="#"> Fog : <span class=${this.fog ? "text-success" : "text-danger" }>${this.fog ? "on" : "off" }</span> </a>
                     </div>
                 </li>
             </ul>
-            <ul id="profile" class="navbar-nav ml-auto">
-               
+            <ul id="profile" class="navbar-nav ml-auto font-weight-bold">
+                <li id="logIn" class="nav-item ml-auto"><a class="nav-link" onclick=newLoginHandler(event)> Login</a></li>
             </ul>`
         }
     }
@@ -964,28 +1323,15 @@ class Game {
     }
 }
 
-
-
-
-
-
 class Account {
-    constructor(accountName, firstName, lastName, email, passWord, highScore) {
-        this.accountName = accountName
-        this.firstName = firstName
-        this.lastName = lastName
-        this.email = email
-        this.passWord = passWord
-        this.highScore = highScore
+    constructor(accountName, firstName, lastName, email, passWord, highScore, id, login) {
+        this.accountName = accountName;
+        this.firstName = firstName;
+        this.lastName = lastName;
+        this.email = email;
+        this.passWord = passWord;
+        this.highScore = highScore;
+        this.id = id;
+        this.login = login;
     }
 }
-
-
-
-
-
-
-
-
-
-//console.log(ctx)
