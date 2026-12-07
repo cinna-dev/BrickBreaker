@@ -21,5 +21,6 @@ module.exports = {
 		"no-tabs": ["error", { allowIndentationTabs: true }],
 		"linebreak-style": [0, "unix"],
 		"no-mixed-spaces-and-tabs":0, 
+		"no-underscore-dangle": ["error", { "allowAfterThis": true }]
   },
 };
