@@ -6,6 +6,8 @@ class Game {
         //Ball Position
         this.x = this.canvas.width / 2
         this.y = this.canvas.height - 56
+
+        this.xTemp = this.x
         //Ball Direction
         this.movementX = 7
         this.movementY = -5
@@ -47,6 +49,7 @@ class Game {
         this.catcherSecondY = 0
         this.catcherSecondX2 = this.catcherSecondX + this.catcherSecondW
         this.catcherSecondY2 = 0
+        this.pointOfInterest = this.x;
         //Collision Temp
         this.collisionBrickWTemp = false;
         this.collisionBrickHTemp = false;
@@ -62,8 +65,9 @@ class Game {
         //misc
         this.score = 0;
         this.gradientsize = this.canvas.width * 5;
-        this.playerLifes = 6;
-        this.aiLifes = 6;
+        this.playerLifes = 9;
+        this.aiLifes = 9;
+        this.aiLifesTemp = this.aiLifes;
         this.aiActive = false;
         this.pausedGame = false;
         this.shadows = false;
@@ -105,10 +109,10 @@ class Game {
         this.brickOffsetLeft = this.brickOffset
         this.brickPadding = this.brickOffset
         this.brickOffsetTop = 80
-        this.catcherW = this.brickW * 2
-        this.catcherSecondW = this.brickW * 2
-
+        this.catcherW = this.brickW * 3.5
+        this.catcherSecondW = this.brickW * 3.5
     }
+
     randomNumGen(minNum, MaxNum) {
         return Math.floor(Math.random() * MaxNum) + minNum
     }
@@ -166,6 +170,7 @@ class Game {
             }
         }
     }
+
 
     drawBall() {
         this.ctx.beginPath(); //The CanvasRenderingContext2D.beginPath() method of the Canvas 2D API starts a new path by emptying the list of sub-paths. Call this method when you want to create a new path.
@@ -514,6 +519,7 @@ class Game {
             this.movementY = -2.5
             this.catcherSpeed = 6
         }
+        console.log(this.fps, this.movementX, this.movementY)
         this.playerLifes--;
     }
     aiReduceLife() {
@@ -769,12 +775,7 @@ class Game {
                     xVec1 = obj.endx
                     yVec1 = obj.endy
                     this.ctx.beginPath();
-                    //this.ctx.strokeStyle = '#006677'
 
-
-                    /*      this.ctx.strokeStyle = 
-                     this.ctx.fillStyle = gradient; */
-                    //this.ctx.fillStyle = '#006677'
                     this.ctx.moveTo(brick.x, brick.y);
                     this.ctx.lineTo(xVec1, yVec1);
                     //calc vector for vertex2
@@ -820,7 +821,6 @@ class Game {
                     this.ctx.lineTo(xVec2, yVec2);
                     this.ctx.lineTo(brick.x2, brick.y);
 
-                    // console.log(this.debugShadows)
                     this.ctx.fill()
                     this.ctx.stroke()
 
@@ -898,9 +898,9 @@ class Game {
                 <div class="py-3" id="output"></div>
                 <div class="container text-center ">
                     <form onclick=tryAgainHandler(event)>
-                        <button value="yes" class=" m-3   btn btn-lg btn-success   text-center"
+                        <button value="yes" class=" m-3   btn btn-lg btn-success   text-center cursor-pointer"
                             type="submit">Yes</button>
-                        <button value="no" class=" m-3 btn btn-lg btn-danger   text-center"
+                        <button value="no" class=" m-3 btn btn-lg btn-danger text-center cursor-pointer"
                             type="submit">No</button>
                     </form>
                 </div>
@@ -921,9 +921,9 @@ class Game {
                 <div class="py-3" id="output"></div>
                 <div class="container text-center ">
                     <form onclick=tryAgainHandler(event)>
-                        <button value="yes" class=" m-3   btn btn-lg btn-success   text-center"
+                        <button value="yes" class=" m-3   btn btn-lg btn-success   text-center cursor-pointer"
                             type="submit">Yes</button>
-                        <button value="no" class=" m-3 btn btn-lg btn-danger   text-center" type="submit">No</button>
+                        <button value="no" class=" m-3 btn btn-lg btn-danger   text-center cursor-pointer" type="submit">No</button>
                     </form>
                 </div>
             </div>
@@ -948,17 +948,37 @@ class Game {
     artificialIntelligence() {
         let right = false;
         let left = false;
-        let margin = 80
-        let pointOfInterest = this.x - ((this.catcherW / 2) + this.randomNumGen(0, margin) * this.randomNegativeGen())
-        if (pointOfInterest > this.catcherSecondX + this.catcherSecondW / 2) {
+        let margin = 100
+
+        /* if (this.catcherSecondX > this.pointOfInterest +40 && this.catcherSecondX < this.pointOfInterest -40) {
+            obj = this.outOfCanvas(this.x, this.movementX, this.y, this.movementY)
+            this.pointOfInterest =  obj.endx * (this.randomNumGen(0, margin) * this.randomNegativeGen())
+        } */
+        this.pointOfInterest = this.x - (this.randomNumGen(0, margin) * this.randomNegativeGen())
+
+        if (this.pointOfInterest > this.catcherSecondX + this.catcherSecondW / 2) {
             right = true;
         } else {
             left = true;
         }
+        /* if (this.aiLifesTemp > this.aiLifes) {
+            this.catcherSecondX = this.x
+        }
+        if (this.pointOfInterest > this.catcherSecondX + this.catcherSecondW / 2) {
+            right = true;
+        } else if (this.pointOfInterest < this.catcherSecondX + this.catcherSecondW / 2) {
+            left = true;
+        } */
+        /*  if (this.x > this.xTemp && pointOfInterest > this.catcherSecondX + this.catcherSecondW / 2) {
+             right = true;
+         } else if (this.x < this.xTemp && pointOfInterest < this.catcherSecondX + this.catcherSecondW / 2) {
+             left = true;
+         } */
+        this.aiLifesTemp = this.aiLifes
         let maxX2 = this.canvas.width - this.catcherSecondW,
             minX2 = 0,
             catcherDelta2 = right ? this.catcherSpeed : left ? -(this.catcherSpeed) : 0;
-
+        this.xTemp = this.x
         this.catcherSecondX = this.catcherSecondX + catcherDelta2;
         this.catcherSecondX = Math.min(this.catcherSecondX, maxX2);
         this.catcherSecondX = Math.max(this.catcherSecondX, minX2);
@@ -1068,6 +1088,8 @@ class Game {
         //Append movement
         that.x += that.movementX;
         that.y += that.movementY;
+
+        console.log(this.fps, this.movementX, this.movementY)
     }
 
     /////////////////////////////////////////////////////////////////////////
@@ -1215,6 +1237,7 @@ class Game {
     }
 
     drawGame(fpsInput) {
+
         if (!fpsInput) {
             fpsInput = this.fps
         }
@@ -1231,7 +1254,7 @@ class Game {
             this.movementY = -2.5
             this.catcherSpeed = 6
         }
-        //this.pausePressed = false
+        console.log(this.fps, fpsInput, this.movementX, this.movementY)
         this.running = true
         this.intervalId = setInterval(this.draw, fpsInput)
     }
@@ -1257,7 +1280,6 @@ class Game {
             this.catcherSpeed = 6
         }
         this.running = true
-        //this.pausePressed = false
         this.intervalId = setInterval(this.drawVsAi, fpsInput)
     }
 
@@ -1282,7 +1304,7 @@ class Game {
         const nav = document.getElementById('profile')
         nav.innerHTML = `<li id="navScore" class="nav-item ml-auto"><a class="nav-link">HighScore : ${this.highScore}</a></li>
         <li class="nav-item dropdown ml-auto">
-            <a class="nav-link dropdown-toggle text-light" id="navbarDropdownMenuLink-4" data-toggle="dropdown"
+            <a class="nav-link dropdown-toggle text-info cursor-pointer" id="navbarDropdownMenuLink-4" data-toggle="dropdown"
                 aria-haspopup="true" aria-expanded="false">
                 ${this.accountName} </a>
             <div class="dropdown-menu dropdown-menu-right dropdown-info bg-dark shadow-lg"
@@ -1291,7 +1313,7 @@ class Game {
                     <div class="card-head">
                     </div>
                     <div class="card-body bg-dark">
-                        <button onclick=logoutHandler(event) class="btn btn-block btn-primary">LogOut</button>
+                        <button onclick=logoutHandler(event) class="btn btn-block btn-primary cursor-pointer">LogOut</button>
                     </div>
                 </div>
             </div>
@@ -1311,51 +1333,72 @@ class Game {
             nav.innerHTML = ` <a class="navbar-brand" href="#">BreakOut.io</a>
             <ul id="profile" class="navbar-nav ml-auto">
             <ul id="profile" class="navbar-nav ml-auto font-weight-bold">
-            <li id="logIn" class="nav-item ml-auto"><a class="nav-link" onclick=newLoginHandler(event)> Login</a></li>
+            <li id="logIn" class="nav-item ml-auto"><a class="nav-link cursor-pointer" onclick=newLoginHandler(event)> Login</a></li>
         </ul>
           `
 
         } else if (x == 'game') {
             nav = document.getElementById('nav')
-            nav.innerHTML = ` <a class="navbar-brand" href="#">BreakOut</a>
+            nav.innerHTML = ` <a class="navbar-brand cursor-pointer" href="#">BreakOut</a>
             <ul class="navbar-nav font-weight-bold">
                 <li class="nav-item">
-                    <a onclick=getLobbyHandler(event) class="nav-link" href="#">Main Menu</a>
+                    <a onclick=getLobbyHandler(event) class="nav-link cursor-pointer" href="#">Main Menu</a>
                 </li>
                 <li class="nav-item dropdown">
-                    <a class="nav-link dropdown-toggle" href="#" id="graphics" data-toggle="dropdown">
+                    <a class="nav-link dropdown-toggle cursor-pointer" href="#" id="graphics" data-toggle="dropdown">
                         Options
                     </a>
                     <div onclick=graphicHandler(event) class="dropdown-menu bg-dark  font-weight-bold">
-                        <a id="sb" value=${this.shadows ? "on" : "off" } class="dropdown-item text-light" href="#">shadows Bricks : <span class=${this.shadows ? "text-success" : "text-danger" }>${this.shadows ? "on" : "off" } </span> </a>
-                        <a id="sc" value=${this.shadowsCatcher ? "on" : "off" }  class="dropdown-item text-light" href="#">shadows Catcher: <span class=${this.shadowsCatcher ? "text-success" : "text-danger" }>${this.shadowsCatcher ? "on" : "off" }</span> </a>
-                        <a id="sh" value=${this.shading ? "on" : "off" } class="dropdown-item text-light" href="#">Shading : <span class=${this.shading ? "text-success" : "text-danger" }>${this.shading ? "on" : "off" }</span> </a>
-                        <a id="fg" value=${this.fog ? "on" : "off" } class="dropdown-item text-light" href="#"> Fog : <span class=${this.fog ? "text-success" : "text-danger" }>${this.fog ? "on" : "off" }</span> </a>
-                        <a id="fps" value=${this.fps == 33.33 ?"30" : 16.67?  "60": "120" } class="dropdown-item text-light" href="#"> FPS : <span class=${this.fps ==33.33? "text-success" : "text-danger" }>
+                        <a id="sb" value=${this.shadows ? "on" : "off" } class="dropdown-item text-light cursor-pointer" href="#">shadows Bricks : <span class=${this.shadows ? "text-success" : "text-danger" }>${this.shadows ? "on" : "off" } </span> </a>
+                        <a id="sc" value=${this.shadowsCatcher ? "on" : "off" }  class="dropdown-item text-light cursor-pointer" href="#">shadows Catcher: <span class=${this.shadowsCatcher ? "text-success" : "text-danger" }>${this.shadowsCatcher ? "on" : "off" }</span> </a>
+                        <a id="sh" value=${this.shading ? "on" : "off" } class="dropdown-item text-light cursor-pointer" href="#">Shading : <span class=${this.shading ? "text-success" : "text-danger" }>${this.shading ? "on" : "off" }</span> </a>
+                        <a id="fg" value=${this.fog ? "on" : "off" } class="dropdown-item text-light cursor-pointer" href="#"> Fog : <span class=${this.fog ? "text-success" : "text-danger" }>${this.fog ? "on" : "off" }</span> </a>
+                        <a id="fps" value=${this.fps == 33.33 ?"30" : 16.67?  "60": "120" } class="dropdown-item text-light cursor-pointer" href="#"> FPS : <span class=${this.fps ==33.33? "text-success" : "text-danger" }>
                         30</span> | <span class=${this.fps ==16.67 ? "text-success" : "text-danger" }>
                         60</span> | <span class=${this.fps ==8.33? "text-success" : "text-danger" }>
                        120</span></a>
-                       <a id="mc" value=${this.music ? "on" : "off" } class="dropdown-item text-light" href="#"> Music : <span class=${this.music ? "text-success" : "text-danger" }>${this.music ? "on" : "off" } </span> </a>
+                       <a id="mc" value=${this.music ? "on" : "off" } class="dropdown-item text-light cursor-pointer" href="#"> Music : <span class=${this.music ? "text-success" : "text-danger" }>${this.music ? "on" : "off" } </span> </a>
                     </div>
                 </li>
                 <li class="nav-item dropdown">
-                    <a class="nav-link dropdown-toggle" href="#" id="graphics" data-toggle="dropdown">
+                    <a class="nav-link dropdown-toggle cursor-pointer" href="#" id="graphics" data-toggle="dropdown">
                         Debug
                     </a>
-                    <div onclick=debugHandler(event) class="dropdown-menu bg-dark  font-weight-bold">
-                    <a id="ds" value=${this.debugShadows ? "on" : "off" } class="dropdown-item text-light" href="#"> ShadowDebug : <span class=${this.debugShadows ? "text-success" : "text-danger" }>${this.debugShadows ? "on" : "off" } </span> </a>
+                    <div onclick=debugHandler(event) class="dropdown-menu bg-dark  font-weight-bold cursor-pointer">
+                    <a id="ds" value=${this.debugShadows ? "on" : "off" } class="dropdown-item text-light cursor-pointer"  href="#"> ShadowDebug : <span class=${this.debugShadows ? "text-success" : "text-danger" }>${this.debugShadows ? "on" : "off" } </span> </a>
                     </div>
                 </li>
                  <li class="nav-item">
-                    <a onclick=getLeaderBoardHandler(event) class="nav-link" href="#">Leader Board</a>
+                    <a onclick=getLeaderBoardHandler(event) class="nav-link cursor-pointer" href="#">Leader Board</a>
                 </li>
 
             </ul>
             <ul id="profile" class="navbar-nav ml-auto font-weight-bold">
-                <li id="logIn" class="nav-item ml-auto"><a class="nav-link" onclick=newLoginHandler(event)> Login</a></li>
+                <li id="logIn" class="nav-item ml-auto"><a class="nav-link cursor-pointer" onclick=newLoginHandler(event)> Login</a></li>
             </ul>`
         }
     }
+
+    addNavAccount() {
+        const nav = document.getElementById('profile')
+        nav.innerHTML = `<li id="navScore" class="nav-item ml-auto"><a class="nav-link cursor-pointer">HighScore : ${this.highScore}</a></li>
+        <li class="nav-item dropdown ml-auto cursor-pointer">
+            <a class="nav-link dropdown-toggle text-info cursor-pointer" id="navbarDropdownMenuLink-4" data-toggle="dropdown"
+                aria-haspopup="true" aria-expanded="false">
+                ${this.accountName} </a>
+            <div class="dropdown-menu dropdown-menu-right dropdown-info bg-dark shadow-lg"
+                aria-labelledby="navbarDropdownMenuLink-4">
+                <div class="card mx-2 border border-dark">
+                    <div class="card-head">
+                    </div>
+                    <div class="card-body bg-dark">
+                        <button onclick=logoutHandler(event) class="btn btn-block btn-primary cursor-pointer">LogOut</button>
+                    </div>
+                </div>
+            </div>
+        </li>   `
+    }
+
     createRegister() {
         const container = document.getElementById('container')
         container.innerHTML = ` <div class="card col-sm-6 col-md-4 col-lg-3 pt-5  mx-auto my-auto  bg-dark text-light rounded border border-secondary shadow-lg ">
@@ -1392,7 +1435,7 @@ class Game {
                 </div>
                 <div class="py-3" id="output"></div>
                 <div class="container text-center ">
-                    <button onclick=registerHandler(event) class="btn btn-primary btn-block text-center"
+                    <button onclick=registerHandler(event) class="btn btn-primary btn-block text-center cursor-pointer"
                         type="submit">Submit</button>
                 </div>
             </form>
@@ -1401,7 +1444,7 @@ class Game {
                 <div class="card-text">
                     You allready have an Account? 
                     <br>
-                    <a href='' onclick=getLoginHandler(event) > Back to the Login </a>
+                    <a class="cursor-pointer" href='' onclick=getLoginHandler(event) > Back to the Login </a>
                 </div>
             </div>
         </div>
@@ -1463,23 +1506,49 @@ class Game {
               <input id="twoPlayer" type="radio" name="options" id="option2" autocomplete="off"> vs AI
             </label>
           </div>
-        <div class="card-body">
+        <div class="card-body text-center ">
             <button onclick=StartGameHandler(event) class="btn btn-primary btn-block ">Start Game</button>
+             <br>
+             <br>
+            <a href="#" onclick="ruleHandler(event)"  class="text-white">Show Rules </a>
         </div>
     </div>`
+    }
+
+    createRuleBlock() {
+        document.getElementById('container').innerHTML = `<div
+        class="card col-sm-6 col-md-5 col-lg-4 pt-1  mx-auto my-auto  bg-dark text-light rounded border border-secondary shadow-lg ">
+             <button onclick="getLobbyHandler(event)"  type="button" class="close pb-5 ml-auto " aria-label="Close">
+                 <span aria-hidden="true">&times;</span>
+             </button>
+         <div class="card-head text-center">
+             <h1 class="text-warning font-weight-bold">Rules of Break Out</h1>
+         </div>  
+         <div  class="card-body text-center overflow-auto">
+             <ul  class="list-group list-group-flush bg-dark text-light">
+             <li class="list-group-item list-group-item-dark bg-dark text-light"> <span class="text-danger">Red</span> Block has 4 lifes </li>
+             <li class="list-group-item list-group-item-dark bg-dark text-light"> <span class="text-warning">Yellow</span> Block has 3 lifes </li>
+             <li class="list-group-item list-group-item-dark bg-dark text-light"> <span class="text-primary">Blue</span> Block has 2 lifes </li>
+             <li class="list-group-item list-group-item-dark bg-dark text-light"> <span class="text-success">Green</span> Block has 1 lifes </li>
+             <li class="list-group-item list-group-item-dark bg-dark text-light"> Hitting a Block with the Ball will reduce its life by 1 </li>
+             <li class="list-group-item list-group-item-dark bg-dark text-light"> the Ball will bounce on the side- and top walls as well as the Bricks itself </li>
+             <li class="list-group-item list-group-item-dark bg-dark text-light"> if the Ball touches the south  You will lose a life</li>
+             </ul>
+         </div>
+     </div>`
     }
 
     //leaderBoardList
     createLeaderBoard() {
         document.getElementById('container').innerHTML = `<div
-        class="card col-sm-6 col-md-5 col-lg-4 pt-1  mx-auto my-auto  bg-dark text-light rounded border border-secondary shadow-lg overflow-auto">
+       class="card h-100 col-sm-6 col-md-5 col-lg-4 pt-1  mx-auto my-auto  bg-dark text-light rounded border border-secondary shadow-lg ">
             <button onclick="game.refreshContainer()"  type="button" class="close pb-5 ml-auto " aria-label="Close">
                 <span aria-hidden="true">&times;</span>
             </button>
         <div class="card-head text-center">
-            <h1 class="font-weight-bold">Leader Board</h1>
+            <h1 class="text-warning font-weight-bold">Leader Board</h1>
         </div>  
-        <div class="card-body text-center">
+        <div id="leaderCard" class="card-body text-center overflow-auto">
             <ul id="leaderBoardList" class="list-group list-group-flush text-light">
             </ul>
         </div>
