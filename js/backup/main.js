@@ -96,6 +96,8 @@ function StartGameHandler(e) {
     } else {
         game.playerLifes = 6
         game.score = 0;
+        game.movementX = 5
+        game.movementY = -3
         //console.log(val1, val2)
         game.refreshContainer()
         game.createCanvas()

@@ -7,8 +7,8 @@ class Game {
         this.x = this.canvas.width / 2
         this.y = this.canvas.height / 2 + 90
         //Ball Direction
-        this.movementX = 6
-        this.movementY = -6
+        this.movementX = -5
+        this.movementY = 3
         //Catcher Dimensions
 
         // Key Boolean
@@ -19,7 +19,7 @@ class Game {
         this.leftKey2 = false
         //Bricks Grid
         this.brickRows = 5
-        this.brickCol = 9
+        this.brickCol = 15
         this.brickCount = this.brickRows * this.brickCol;
         //Brick Dimensions
         this.brickW = ((this.canvas.width / this.brickCol) / 100) * 75
@@ -44,6 +44,9 @@ class Game {
         this.catcherSecondY = 0
         this.catcherSecondX2 = this.catcherSecondX + this.catcherSecondW
         this.catcherSecondY2 = 0
+        //Collision Temp
+        this.collisionBrickWTemp = false;
+        this.collisionBrickHTemp = false;
         //Accoun Data
         this.accountName;
         this.firstName;
@@ -55,16 +58,14 @@ class Game {
         this.login = false;
         //misc
         this.score = 0;
-        this.gradientsize = 1100;
+        this.gradientsize = this.canvas.width * 5;
         this.playerLifes = 6;
         this.pausedGame = false;
         this.shadows = false;
         this.shadowsCatcher = false;
-        this.shading = true;
+        this.shading = false;
         this.Fog = false;
         this.intervalId;
-
-
     }
 
     createCanvas() {
@@ -73,8 +74,8 @@ class Game {
             canvases.forEach(canvas => {
                 canvas.remove();
             })
-
         }
+
         this.canvas = document.createElement('canvas')
         this.canvas.id = 'canvas'
         document.body.appendChild(this.canvas)
@@ -114,7 +115,8 @@ class Game {
                     x2: ((c * (this.brickW + this.brickPadding)) + this.brickOffsetLeft) + this.brickW,
                     y2: ((r * (this.brickH + this.brickPadding)) + this.brickOffsetTop) + this.brickH,
                     status: 1,
-                    lifes: callback(1, 4)
+                    lifes: callback(1, 4),
+                    collisionBrickWTemp : false
                 });
             }
         }
@@ -136,7 +138,7 @@ class Game {
 
         gradient.addColorStop(0, '#ffff55');
         gradient.addColorStop(.5, '#00cccc');
-        gradient.addColorStop(1, '#006677');
+        gradient.addColorStop(1, '#005566');
 
         this.ctx.fillStyle = gradient;
         this.ctx.fillRect(0, 0, this.ctx.canvas.width, this.ctx.canvas.height);
@@ -158,7 +160,6 @@ class Game {
 
     drawcatcher() {
         this.ctx.beginPath();
-        console.log(this.catcherW)
         this.ctx.rect(this.catcherX, this.canvas.height - this.catcherH, this.catcherW, this.catcherH);
         this.ctx.fillStyle = "#00CC00"
         this.ctx.fill();
@@ -199,8 +200,9 @@ class Game {
             this.ctx.fillStyle = brick.lifes == 1 ? "green" : brick.lifes == 2 ? "blue" : brick.lifes == 3 ? "yellow" : 'red';
             this.ctx.fill();
             this.ctx.lineWidth = "1";
-            this.ctx.strokeStyle = brick.lifes == 1 ? "lightgreen" : brick.lifes == 2 ? "lightblue" : brick.lifes == 3 ? "lightyellow" : 'lightred';
-            this.ctx.stroke()
+            //this.ctx.strokeStyle = brick.lifes == 1 ? "lightgreen" : brick.lifes == 2 ? "lightblue" : brick.lifes == 3 ? "lightyellow" : 'lightred';
+            this.ctx.strokeStyle = 'rgba(255, 255, 255 ,0.5)';
+            // this.ctx.stroke()
             this.ctx.closePath();
 
 
@@ -209,30 +211,31 @@ class Game {
                 let offset = 10
                 let dist = 500 //1000
                 //dynamic shading model
-                let gradient;
+                let gradient = this.ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, 400)
+                let gradient2 = this.ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, this.canvas.width + this.canvas.height)
+                gradient2.addColorStop(0, 'rgba(0, 0, 0, 0)');
+                gradient2.addColorStop(1, `rgba(0, 0, 0, 1)`);
                 this.ctx.beginPath()
                 //top Poly
-                console.log(this.x - brick.x)
+
                 if (this.x - brick.x < 0) {
                     /*  alpha = this.normalizeNumber(Math.abs(this.x - brick.x) ,brick.x,0)
                      console.log(alpha)
                      alpha =(Math.abs(alpha.toPrecision(2))) */
                     alpha = 1 - (Math.abs(this.x - brick.x) / dist)
-                    console.log(alpha)
                     alpha = Math.min(alpha, 1)
-                    console.log(alpha)
+                    gradient.addColorStop(0, `rgba(255, 255, 128, ${alpha})`);
+                    gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');
+
+                    // this.ctx.fillStyle = `rgba(220, 220, 0, ${alpha})`
+                    this.ctx.fillStyle = gradient
                 } else {
-                    alpha = 0
+                    //alpha = 0
+                    alpha = (Math.abs(this.x - brick.x) / dist)
+                    alpha = Math.min(alpha, 1)
+                    gradient2.addColorStop(1, `rgba(0, 0, 0, ${alpha/2})`);
+                    this.ctx.fillStyle = gradient2
                 }
-                console.log(alpha)
-                gradient = this.ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, 1300)
-                gradient.addColorStop(0, `rgba(220, 220, 0, ${alpha})`);
-                gradient.addColorStop(1, 'rgba(220, 220, 0, 0)');
-
-                // this.ctx.fillStyle = `rgba(220, 220, 0, ${alpha})`
-                this.ctx.fillStyle = gradient
-                console.log(this.ctx.fillStyle)
-
                 //this.ctx.strokeStyle = '#cccc00'+alpha.toFixed(1)*10
                 this.ctx.moveTo(brick.x, brick.y);
                 this.ctx.lineTo((brick.x + offset), (brick.y + offset));
@@ -242,20 +245,23 @@ class Game {
                 this.ctx.fill()
                 this.ctx.closePath();
 
+                //bottom Poly//
                 this.ctx.beginPath()
-                //bottom Poly
                 if (this.y - brick.y2 > 0) {
                     /*   alpha = this.normalizeNumber(this.y - brick.y2 ,this.canvas.height,brick.y2)*10
                       alpha =(Math.abs(alpha.toPrecision(2))) */
-                    alpha = 1 - (Math.abs(this.x - brick.x) / dist)
-
+                    alpha = 1 - (Math.abs(this.y - brick.y) / dist)
                     alpha = Math.min(alpha, 1)
-
+                    gradient.addColorStop(0, `rgba(255, 255, 128, ${alpha})`);
+                    this.ctx.fillStyle = gradient
                 } else {
-                    alpha = 0
+                    //alpha = 0
+                    alpha = (Math.abs(this.y - brick.y) / dist)
+                    alpha = Math.min(alpha, 1)
+                    gradient2.addColorStop(1, `rgba(0, 0, 0, ${alpha/2})`);
+                    this.ctx.fillStyle = gradient2
                 }
-                gradient.addColorStop(0, `rgba(220, 220, 0, ${alpha})`);
-                this.ctx.fillStyle = gradient
+
                 //this.ctx.fillStyle = `rgba(220, 220, 0, ${alpha})`
                 //this.ctx.strokeStyle = '#cccc00'+alpha.toFixed(1)*10
                 this.ctx.moveTo(brick.x, brick.y2);
@@ -271,13 +277,18 @@ class Game {
                 if (this.x - brick.x2 > 0) {
                     /*   alpha = this.normalizeNumber(this.x - brick.x2 ,this.canvas.width,brick.x2)*10
                       alpha =1-(Math.abs(alpha.toPrecision(2))) */
-                    alpha = 1 - (Math.abs(this.x - brick.x) / dist)
+                    alpha = 1 - (Math.abs(this.x - brick.x2) / dist)
                     alpha = Math.min(alpha, 1)
+                    gradient.addColorStop(0, `rgba(255, 255, 128, ${alpha})`);
+                    this.ctx.fillStyle = gradient
                 } else {
-                    alpha = 0
+                    //alpha = 0
+                    alpha = (Math.abs(this.x - brick.x2) / dist)
+                    alpha = Math.min(alpha, 1)
+                    gradient2.addColorStop(1, `rgba(0, 0, 0, ${alpha/2})`);
+                    this.ctx.fillStyle = gradient2
                 }
-                gradient.addColorStop(0, `rgba(220, 220, 0, ${alpha})`);
-                this.ctx.fillStyle = gradient
+
                 //this.ctx.fillStyle = `rgba(220, 220, 0, ${alpha})`
                 //this.ctx.strokeStyle = '#cccc00'+alpha.toFixed(1)*10
                 this.ctx.moveTo(brick.x2, brick.y2);
@@ -294,13 +305,18 @@ class Game {
                 if (this.y - brick.y < 0) {
                     /*   alpha = this.normalizeNumber(this.y- brick.y ,brick.y,0)*10
                       alpha =(Math.abs(alpha.toPrecision(2))) */
-                    alpha = 1 - (Math.abs(this.x - brick.x) / 1000)
+                    alpha = 1 - (Math.abs(this.y - brick.y2) / 1000)
                     alpha = Math.min(alpha, 1)
+                    gradient.addColorStop(0, `rgba(255, 255, 128, ${alpha})`);
+                    this.ctx.fillStyle = gradient
                 } else {
-                    alpha = 0
+                    //alpha = 0
+                    alpha = (Math.abs(this.x - brick.y2) / dist)
+                    alpha = Math.min(alpha, 1)
+                    gradient2.addColorStop(1, `rgba(0, 0, 0, ${alpha/2})`);
+                    this.ctx.fillStyle = gradient2
                 }
-                gradient.addColorStop(0, `rgba(220, 220, 0, ${alpha})`);
-                this.ctx.fillStyle = gradient
+
                 //this.ctx.fillStyle = `rgba(220, 220, 0, ${alpha})`
                 //this.ctx.strokeStyle = '#cccc00'+alpha.toFixed(1)*10
                 this.ctx.moveTo(brick.x2, brick.y);
@@ -327,14 +343,24 @@ class Game {
             //if brick does not exist, don't detect collision
             if (!brick.status) return;
             //True if x is bigger than the left side position and  smaller than the right side position /
-            let collisionBrickW = this.x > brick.x && this.x < brick.x + this.brickW,
+            let collisionBrickW = this.x >= brick.x && this.x <= brick.x + this.brickW,
                 //True if y is bigger than the Bottom side position and smaller than the Top  side position 
 
-                collisionBrickH = this.y > brick.y && this.y < brick.y + this.brickH;
+                collisionBrickH = this.y >= brick.y && this.y <= brick.y + this.brickH;
+            //console.log(collisionBrickH)
             // If true , Ball is inside the Brick
+            console.log(brick.collisionBrickWTemp)
             if (collisionBrickW && collisionBrickH) {
                 // by collision invert Ball Movement
-                this.movementY = -this.movementY;
+                if (brick.collisionBrickWTemp) {
+                    //console.log('x')
+                    this.movementY = -this.movementY;
+                    
+                } else {
+                    //console.log('y')
+                    this.movementX = -this.movementX;
+                    
+                }
                 //reduce lifes
                 brick.lifes--;
                 //add to score
@@ -343,8 +369,13 @@ class Game {
                 brick.status = brick.lifes == 0 ? 0 : 1;
                 // reduce brick count
                 if (brick.status == 0) this.brickCount--;
+                // assigne the last approach direction
+                
             }
+            //console.log(this.collisionBrickWTemp, this.collisionBrickWTemp)
+            brick.collisionBrickWTemp = collisionBrickW
         })
+
     }
 
     drawScore() {
@@ -366,8 +397,8 @@ class Game {
     reduceLife() {
         this.x = this.canvas.width / 2
         this.y = this.canvas.height / 2 + 90
-        this.movementX = 6
-        this.movementY = -6
+        this.movementX = 5
+        this.movementY = -3
         this.playerLifes--;
     }
 
@@ -901,8 +932,6 @@ class Game {
         //Append movement
         that.x += that.movementX;
         that.y += that.movementY;
-
-
     }
 
     /////////////////////////////////////////////////////////////////////////

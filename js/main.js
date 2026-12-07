@@ -68,7 +68,6 @@ function registerHandler(e) {
                 localStorage.setItem('data', JSON.stringify(data))
                 game.logIn(account)
                 game.createlobby()
-
             }
         }
     }
@@ -84,6 +83,7 @@ function StartGameHandler(e) {
     if (onePlayer) {
         game.playerLifes = 6
         game.score = 0;
+        game.EventListenerAdding()
         //console.log(val1, val2)
         game.refreshContainer()
         game.createCanvas()
@@ -92,7 +92,7 @@ function StartGameHandler(e) {
         console.log(game.bricks)
         //16.67 ms = 60 fps
         //33.3 ms = 30 fps
-        game.drawGame(16.67)
+        game.drawGame()
     } else {
         game.playerLifes = 6
         game.score = 0;
@@ -101,7 +101,7 @@ function StartGameHandler(e) {
         game.createCanvas()
         game.drawCanvas()
         game.createBricks(game.randomNumGen)
-        game.drawGameMulti(33)
+        game.drawGameMulti()
     }
     e.preventDefault()
 }
@@ -126,7 +126,6 @@ function loginHandler(e) {
             let check = true;
             data.forEach(acc => {
                 if (acc.accountName == accountName) {
-                    /* const account = new Account(acc.accountName, acc.firstName, acc.lastName, acc.email, acc.passWord, acc.highScore, acc.id) */
                     check = false
                     console.log(acc.passWord, passWord)
                     if (acc.passWord == passWord) {
@@ -168,7 +167,7 @@ function tryAgainHandler(e) {
         console.log(game.bricks, game.brickCount, game.playerLifes)
 
         //16.67 ms = 60 fps
-        game.drawGame(16.67)
+        game.drawGame()
 
 
 
@@ -252,8 +251,28 @@ function graphicHandler(e) {
             e.target.children[0].textContent = 'on'
             e.target.children[0].className = 'text-success'
         }
-        e.preventDefault()
+    } else if (e.target.id == "fps") {
+        if (e.target.value == "30") {
+            game.fps = 16.67;
+            e.target.value = '60'
+            e.target.children[0].className = 'text-danger'
+            e.target.children[1].className = 'text-success'
+            e.target.children[2].className = 'text-danger'
+        } else if (e.target.value == "60") {
+            game.fps = 8.33;
+            e.target.value = '120'
+            e.target.children[0].className = 'text-danger'
+            e.target.children[1].className = 'text-danger'
+            e.target.children[2].className = 'text-success'
+        } else {
+            game.fps = 33.33;
+            e.target.value = '30'
+            e.target.children[0].className = 'text-success'
+            e.target.children[1].className = 'text-danger'
+            e.target.children[2].className = 'text-danger'
+        }
     }
+    e.preventDefault()
 }
 
 function getLobbyHandler(e) {
@@ -270,6 +289,11 @@ function getLobbyHandler(e) {
         game.refreshContainer()
     }
     e.preventDefault();
+}
+
+function getLoginHandler() {
+    game.refreshContainer()
+    game.createLogin()
 }
 
 function saveDataLocal() {
