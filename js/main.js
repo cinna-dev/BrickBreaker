@@ -1,17 +1,16 @@
 let game;
 game = new Game();
-console.log(game)
-game.createNavbar('game')
-console.log(game.login)
-if (game.login) {
+
+if (game.checkLogin()) {
     game.createlobby()
+    game.createNavbar('game')
+    console.log(game.shadows)
 } else {
     game.createLogin()
+    game.createNavbar('main')
 }
+
 console.log(game)
-
-
-
 
 function registerHandler(e) {
     document.getElementById('output').innerHTML = '';
@@ -36,16 +35,7 @@ function registerHandler(e) {
 
             data = JSON.parse(localStorage.getItem('data'))
 
-            /*  function Account(accountName, firstName, lastName, email, passWord, data) {
-                 this.accountName = accountName,
-                     this.firstName = firstName,
-                     this.lastName = lastName,
-                     this.email = email,
-                     this.passWord = passWord,
-                     this.highScore = 0,
-                     this.id = data == null ? 0 : data.length
-             } */
-            const account = new Account(accountName, firstName, lastName, email, passWord, 0, (data == null ? 0 : data.length), true)
+            const account = new Account(accountName, firstName, lastName, email, passWord, 0, (data == null ? 0 : data.length), true, true, true, true, true, 16.67, true)
             console.log(data)
             console.log(account)
             let check = true;
@@ -66,6 +56,7 @@ function registerHandler(e) {
             if (check) {
                 data.push(account)
                 localStorage.setItem('data', JSON.stringify(data))
+                game.createNavbar('game')
                 game.logIn(account)
                 game.createlobby()
             }
@@ -79,29 +70,30 @@ function StartGameHandler(e) {
         game.clearGame()
     }
     const onePlayer = document.getElementById('onePlayer').checked
-    const twoPlayer = document.getElementById('twoPlayer').checked
+    //const twoPlayer = document.getElementById('twoPlayer').checked
     if (onePlayer) {
         game.playerLifes = 6
         game.score = 0;
         game.EventListenerAdding()
-        //console.log(val1, val2)
         game.refreshContainer()
         game.createCanvas()
         game.drawCanvas()
         game.createBricks(game.randomNumGen)
-        console.log(game.bricks)
-        //16.67 ms = 60 fps
-        //33.3 ms = 30 fps
+        game.playMusic()
         game.drawGame()
+
     } else {
         game.playerLifes = 6
         game.score = 0;
-        //console.log(val1, val2)
+        game.EventListenerAdding()
         game.refreshContainer()
         game.createCanvas()
         game.drawCanvas()
-        game.createBricks(game.randomNumGen)
-        game.drawGameMulti()
+        game.reWriteBrickData()
+        game.aiCreateBricks(game.randomNumGen)
+        game.playMusic()
+        game.drawGameVsAi()
+
     }
     e.preventDefault()
 }
@@ -111,14 +103,11 @@ function loginHandler(e) {
     let data;
     const accountName = document.getElementById('accountName').value
     const passWord = document.getElementById('passWord').value
-    console.log('dasf')
     if (accountName == '' || passWord == '') {
-        console.log('fff    ')
         document.getElementById('output').className = 'text-warning text-center py-3'
         document.getElementById('output').innerHTML = accountName == '' && passWord == '' ? 'Please fill in Account Name & Password' : accountName == '' ? 'Please fill in your Account Name' : 'Please fill in your Password'
     } else {
         data = JSON.parse(localStorage.getItem('data'))
-        console.log(data)
         if (data == null) {
             document.getElementById('output').className = 'text-warning text-center py-3'
             document.getElementById('output').innerHTML = 'Can not find your Account';
@@ -127,9 +116,9 @@ function loginHandler(e) {
             data.forEach(acc => {
                 if (acc.accountName == accountName) {
                     check = false
-                    console.log(acc.passWord, passWord)
                     if (acc.passWord == passWord) {
-                        const account = new Account(acc.accountName, acc.firstName, acc.lastName, acc.email, acc.passWord, acc.highScore, acc.id, true)
+                        const account = new Account(acc.accountName, acc.firstName, acc.lastName, acc.email, acc.passWord, acc.highScore, acc.id, true, acc.shadows, acc.shadowsCatcher, acc.shading, acc.fog, acc.fps, acc.music)
+                        game.createNavbar('game')
                         game.logIn(account)
                         saveDataLocal()
                         game.createlobby()
@@ -150,6 +139,7 @@ function loginHandler(e) {
 }
 
 function getRegisterHandler(e) {
+
     game.createRegister()
     e.preventDefault()
 }
@@ -157,23 +147,32 @@ function getRegisterHandler(e) {
 function tryAgainHandler(e) {
 
     if (e.target.value == 'yes') {
-        game.playerLifes = 6
-        game.score = 0;
-        //game.createNavbar('game')
-        game.refreshContainer()
-        game.createCanvas()
-        game.drawCanvas()
-        game.createBricks(game.randomNumGen)
-        console.log(game.bricks, game.brickCount, game.playerLifes)
+        if (game.aiActive) {
+            game.playerLifes = 6
+            game.aiLifes = 6
+            game.score = 0;
+            game.cleanCanvas()
+            game.refreshContainer()
+            game.createCanvas()
+            game.drawCanvas()
+            game.reWriteBrickData()
+            game.aiCreateBricks(game.randomNumGen)
+            game.playMusic()
+            game.drawGameVsAi()
 
-        //16.67 ms = 60 fps
-        game.drawGame()
+        } else {
+            game.playerLifes = 6
+            game.score = 0;
+            game.refreshContainer()
+            game.createCanvas()
+            game.drawCanvas()
+            game.createBricks(game.randomNumGen)
+            game.playMusic()
+            game.drawGame()
 
-
-
-        //game = new Game()
-
+        }
     } else {
+        game.stopMusic()
         game.refreshContainer()
         game.cleanCanvas()
         game.createlobby()
@@ -183,15 +182,18 @@ function tryAgainHandler(e) {
 
 function logoutHandler(e) {
     if (game.intervalId != undefined) {
-        game.clearGame()
+        game.refreshContainer()
+        game.clearGame();
+        game.createNavbar('main')
+        game.stopMusic()
     }
     game.login = false;
     saveDataLocal()
-    game.logOut();
+    //game.logOut();
 
     game.cleanCanvas()
     game.refreshContainer()
-    game.createNavbar('game')
+    game.createNavbar('main')
     e.preventDefault()
 }
 
@@ -204,7 +206,7 @@ function newLoginHandler(e) {
 
 function graphicHandler(e) {
     if (e.target.id == "sb") {
-        if (e.target.value == "on") {
+        if (game.shadows) {
             game.shadows = false;
             e.target.value = 'off'
             e.target.children[0].textContent = 'off'
@@ -216,7 +218,7 @@ function graphicHandler(e) {
             e.target.children[0].className = 'text-success'
         }
     } else if (e.target.id == "sc") {
-        if (e.target.value == "on") {
+        if (game.shadowsCatcher) {
             game.shadowsCatcher = false;
             e.target.value = 'off';
             e.target.children[0].textContent = 'off';
@@ -228,7 +230,7 @@ function graphicHandler(e) {
             e.target.children[0].className = 'text-success'
         }
     } else if (e.target.id == "sh") {
-        if (e.target.value == "on") {
+        if (game.shading) {
             game.shading = false;
             e.target.value = 'off'
             e.target.children[0].textContent = 'off'
@@ -240,7 +242,7 @@ function graphicHandler(e) {
             e.target.children[0].className = 'text-success'
         }
     } else if (e.target.id == "fg") {
-        if (e.target.value == "on") {
+        if (game.fog) {
             game.fog = false;
             e.target.value = 'off'
             e.target.children[0].textContent = 'off'
@@ -252,13 +254,13 @@ function graphicHandler(e) {
             e.target.children[0].className = 'text-success'
         }
     } else if (e.target.id == "fps") {
-        if (e.target.value == "30") {
+        if (game.fps == 33.33) {
             game.fps = 16.67;
             e.target.value = '60'
             e.target.children[0].className = 'text-danger'
             e.target.children[1].className = 'text-success'
             e.target.children[2].className = 'text-danger'
-        } else if (e.target.value == "60") {
+        } else if (game.fps == 16.67) {
             game.fps = 8.33;
             e.target.value = '120'
             e.target.children[0].className = 'text-danger'
@@ -271,12 +273,48 @@ function graphicHandler(e) {
             e.target.children[1].className = 'text-danger'
             e.target.children[2].className = 'text-danger'
         }
+    } else if (e.target.id == "mc") {
+        if (game.music) {
+            game.stopMusic()
+            game.music = false;
+            e.target.value = 'off'
+            e.target.children[0].textContent = 'off'
+            e.target.children[0].className = 'text-danger'
+        } else {
+            game.music = true
+            if (game.running == true) game.playMusic()
+            e.target.value = 'on'
+            e.target.children[0].textContent = 'on'
+            e.target.children[0].className = 'text-success'
+        }
     }
+    saveDataLocal()
+
     e.preventDefault()
 }
 
+function debugHandler(e) {
+    if (e.target.id == "ds") {
+        if (game.debugShadows) {
+            game.debugShadows = false;
+            e.target.value = 'off'
+            e.target.children[0].textContent = 'off'
+            e.target.children[0].className = 'text-danger'
+        } else {
+            game.debugShadows = true;
+            e.target.value = 'on'
+            e.target.children[0].textContent = 'on';
+            e.target.children[0].className = 'text-success'
+        }
+        saveDataLocal()
+        e.preventDefault()
+    }
+}
+
 function getLobbyHandler(e) {
+
     if (game.intervalId != undefined) {
+        game.stopMusic()
         game.clearGame()
     }
     if (game.login == true) {
@@ -296,31 +334,34 @@ function getLoginHandler() {
     game.createLogin()
 }
 
+function getLeaderBoardHandler() {
+    game.refreshContainer()
+    saveDataLocal()
+    game.createLeaderBoard()
+}
+
 function saveDataLocal() {
-    const account = new Account(game.accountName, game.firstName, game.lastName, game.email, game.passWord, game.highScore, game.id, game.login)
+    const account = new Account(game.accountName, game.firstName, game.lastName, game.email, game.passWord, game.highScore, game.id, game.login, game.shadows, game.shadowsCatcher, game.shading, game.fog, game.fps, game.music)
     let data = JSON.parse(localStorage.getItem('data'))
-    console.log(game.id)
     data.forEach((acc, i) => {
         if (acc.id == game.id) {
-            console.log('ggg')
             data[i] = account;
         }
     })
-    console.log(data)
     localStorage.setItem('data', JSON.stringify(data))
-
 }
 
+
 window.onload = function () {
-    console.log('hi')
     const data = JSON.parse(localStorage.getItem('data'))
     if (data != null) {
-        console.log(data)
-        data.forEach((acc) => {
+        data.forEach((acc, i) => {
             if (acc.login) {
-                const account = new Account(acc.accountName, acc.firstName, acc.lastName, acc.email, acc.passWord, acc.highScore, acc.id, acc.login)
+                const account = new Account(game.accountName, game.firstName, game.lastName, game.email, game.passWord, game.highScore, game.id, game.login, game.shadows, game.shadowsCatcher, game.shading, game.fog, game.fps, game.music)
                 game.logIn(account)
                 game.login = true;
+                data[i] = account;
+                console.log(account.shadows)
             }
         })
     }
